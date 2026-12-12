@@ -93,11 +93,12 @@ td input[type=number]{width:70px}
 </section>
 
 <section id="score">
- <div class="card"><h3>📊 점수 입력</h3>
- <div class="row hint">시험 이름 <input id="n1" size="10"> vs <input id="n2" size="10"></div>
- <div class="scroll"><table id="stbl"></table></div></div>
- <div class="card"><h3 id="ctitle">비교 차트</h3><div class="scroll"><div class="chart" id="chart"></div></div>
- <div class="hint" style="margin-top:6px">🟣 앞 시험 · 🩷 뒤 시험 &nbsp;▲ 올랐어요 / ▼ 내렸어요</div></div>
+ <div class="card"><div class="row" id="xtabs"></div></div>
+ <div class="card"><h3 id="xtitle"></h3><div class="scroll"><table id="stbl"></table></div></div>
+ <div class="card"><h3 id="ctitle">비교 차트</h3>
+ <div class="row hint">비교하기 <select id="sa"></select> vs <select id="sb"></select></div>
+ <div class="scroll"><div class="chart" id="chart"></div></div>
+ <div class="hint" id="lg" style="margin-top:6px"></div></div>
 </section>
 
 <section id="weekly"><div class="card"><h3>🗓 위클리 플랜</h3><div class="week" id="wk"></div></div></section>
@@ -181,21 +182,42 @@ $("subjs").onclick=e=>{const t=e.target;if(t.dataset.x!==undefined){S.todos[day]
 $("subjs").onkeydown=e=>{const t=e.target;if(e.key==="Enter"&&t.dataset.add&&t.value.trim()){const T=S.todos[day];(T[t.dataset.add]=T[t.dataset.add]||[]).push({t:t.value.trim(),d:false});save();renderToday();}};
 
 // score
-function renderScore(){
+function renderScoreOld(){
  $("n1").value=S.n1;$("n2").value=S.n2;
  $("stbl").innerHTML=`<tr><th>과목</th><th>${esc(S.n1)}</th><th>${esc(S.n2)}</th></tr>`+SUBJ.map(s=>{const v=S.scores[s]||{};return `<tr><td>${ICON[s]} ${s}</td><td><input type="number" min="0" max="100" data-s="${s}" data-k="a" value="${v.a??""}"></td><td><input type="number" min="0" max="100" data-s="${s}" data-k="b" value="${v.b??""}"></td></tr>`}).join("");
  drawChart();
 }
-function drawChart(){
+function drawChartOld(){
  $("ctitle").textContent=`${S.n1} vs ${S.n2}`;
  $("chart").innerHTML=SUBJ.map(s=>{const v=S.scores[s]||{};const a=v.a,b=v.b;
   const bar=(x,c)=>x===undefined||x===""?`<div class="b ${c}" style="height:2px;opacity:.3"></div>`:`<div class="b ${c}" style="height:${Math.min(100,x)*1.6}px"><em>${x}</em></div>`;
   let df="";if(a!==undefined&&a!==""&&b!==undefined&&b!==""){const d=b-a;df=d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="down">▼${-d}</span>`:`<span>＝</span>`}
   return `<div class="grp"><div class="bars">${bar(a,"b1")}${bar(b,"b2")}</div><div class="diff">${df||"&nbsp;"}</div><div style="font-size:13px">${s}</div></div>`}).join("");
 }
-$("stbl").oninput=e=>{const t=e.target;if(!t.dataset.s)return;const o=S.scores[t.dataset.s]||(S.scores[t.dataset.s]={});o[t.dataset.k]=t.value===""?"":Math.max(0,Math.min(100,+t.value));save();drawChart()};
-$("n1").onchange=e=>{S.n1=e.target.value||"이번 시험";save();renderScore()};
-$("n2").onchange=e=>{S.n2=e.target.value||"다음 시험";save();renderScore()};
+const EX=[["e0","2026 2학기 중간"],["e1","2026 2학기 기말"],["e2","2027 1학기 중간"],["e3","2027 1학기 기말"],["e4","2027 2학기 중간"],["e5","2027 2학기 기말"]];
+S.sc=S.sc||{};let cx="e0",ca="e0",cb="e1";
+if(S.scores&&Object.keys(S.scores).length&&!Object.keys(S.sc).length){S.sc={e0:{},e1:{}};for(const s in S.scores){S.sc.e0[s]=S.scores[s].a??"";S.sc.e1[s]=S.scores[s].b??""}save()}
+function renderScore(){
+ $("xtabs").innerHTML=EX.map(x=>`<button class="btn ${x[0]===cx?"pk":"gr"}" data-x="${x[0]}">${x[1]}</button>`).join("");
+ $("xtitle").textContent="📊 "+EX.find(x=>x[0]===cx)[1]+" 점수 입력";
+ const v=S.sc[cx]||{};
+ $("stbl").innerHTML=`<tr><th>과목</th><th>점수</th></tr>`+SUBJ.map(s=>`<tr><td>${ICON[s]} ${s}</td><td><input type="number" min="0" max="100" data-s="${s}" value="${v[s]??""}"> 점</td></tr>`).join("");
+ const opt=k=>EX.map(x=>`<option value="${x[0]}"${x[0]===k?" selected":""}>${x[1]}</option>`).join("");
+ $("sa").innerHTML=opt(ca);$("sb").innerHTML=opt(cb);drawChart();
+}
+function drawChart(){
+ const A=S.sc[ca]||{},B=S.sc[cb]||{},na=EX.find(x=>x[0]===ca)[1],nb=EX.find(x=>x[0]===cb)[1];
+ $("ctitle").textContent=na+" vs "+nb;$("lg").innerHTML=`🟣 ${na} · 🩷 ${nb} &nbsp;▲ 올랐어요 / ▼ 내렸어요`;
+ $("chart").innerHTML=SUBJ.map(s=>{const a=A[s],b=B[s],ok=x=>x!==undefined&&x!=="";
+  const bar=(x,c)=>ok(x)?`<div class="b ${c}" style="height:${Math.min(100,x)*1.6}px"><em>${x}</em></div>`:`<div class="b ${c}" style="height:2px;opacity:.3"></div>`;
+  let df="";if(ok(a)&&ok(b)){const d=b-a;df=d>0?`<span class="up">▲${d}</span>`:d<0?`<span class="down">▼${-d}</span>`:"＝"}
+  return `<div class="grp"><div class="bars">${bar(a,"b1")}${bar(b,"b2")}</div><div class="diff">${df||"&nbsp;"}</div><div style="font-size:13px">${s}</div></div>`}).join("");
+}
+$("xtabs").onclick=e=>{if(e.target.dataset.x){cx=e.target.dataset.x;renderScore()}};
+$("stbl").oninput=e=>{const t=e.target;if(!t.dataset.s)return;const o=S.sc[cx]||(S.sc[cx]={});o[t.dataset.s]=t.value===""?"":Math.max(0,Math.min(100,+t.value));save();drawChart()};
+$("sa").onchange=e=>{ca=e.target.value;drawChart()};$("sb").onchange=e=>{cb=e.target.value;drawChart()};
+
+
 
 // weekly
 function renderWeek(){
