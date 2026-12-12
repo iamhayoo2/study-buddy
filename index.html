@@ -68,7 +68,8 @@ td input[type=number]{width:70px}
 .pi textarea{border:0;background:transparent;border-radius:0;color:#4a3b52;padding:4px 6px;width:100%;resize:none}
 .hidenotes .pi{display:none}
 #fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:20;width:54px;height:54px;border-radius:50%;border:0;background:var(--pink);font-size:26px;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer}
-#tray{display:none;position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:20;max-height:55vh;overflow:auto;background:var(--card);border:2px solid var(--lav);border-radius:18px;padding:10px;max-width:520px;margin:0 auto}
+#tray{display:none;position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:20;width:min(330px,calc(100vw - 28px));max-height:46vh;overflow:auto;background:var(--card);border:2px solid var(--lav);border-radius:18px;padding:10px;box-shadow:0 6px 20px rgba(0,0,0,.28)}
+#trh{cursor:grab;touch-action:none;background:var(--soft);border-radius:12px;padding:4px 8px;margin-bottom:6px}
 #tray.open{display:block}
 .unit{border-top:1px dashed var(--line);padding:8px 0}
 .tag{font-size:11px;border-radius:99px;padding:1px 8px;background:var(--mint);color:#fff}.tag.q{background:var(--sub)}
@@ -109,7 +110,7 @@ td input[type=number]{width:70px}
  <div class="row" style="margin-top:8px"><b id="seld"></b><input id="mnote" placeholder="이 날 계획 (시험, 숙제 등)" style="flex:1"></div></div></section>
 
 <button id="fab" aria-label="스티커와 포스트잇">🎀</button>
-<div id="tray"><div class="row"><b>🎀 지금 보는 페이지에 붙이기</b><button class="btn gr" id="tc" style="margin-left:auto">닫기</button></div>
+<div id="tray"><div class="row" id="trh"><b>🎀 여기를 끌어서 옮겨요 ↔</b><button class="btn gr" id="tc" style="margin-left:auto">닫기</button></div>
  <div class="pal" id="pal"></div>
  <div class="row"><input id="stxt" placeholder="글씨 스티커 (예: 화이팅!)" style="flex:1"><button class="btn" id="addt">붙이기</button></div>
  <div class="row" style="margin:8px 0"><span>📌 포스트잇 색</span><span id="bgs" class="row"></span><button class="btn pk" id="addp">포스트잇 붙이기</button></div>
@@ -258,6 +259,10 @@ $("hide").onclick=()=>{const h=document.body.classList.toggle("hidenotes");$("hi
 $("clr").onclick=()=>{S.stk=S.stk.filter(s=>s.tab!==cur||s.k==="p");save();draw()};
 $("fab").onclick=()=>$("tray").classList.toggle("open");
 $("tc").onclick=()=>$("tray").classList.remove("open");
+let td=null;
+$("trh").onpointerdown=e=>{if(e.target.id==="tc")return;const r=$("tray").getBoundingClientRect();td={ox:e.clientX-r.left,oy:e.clientY-r.top};$("trh").setPointerCapture(e.pointerId);e.preventDefault()};
+$("trh").onpointermove=e=>{if(!td)return;const t=$("tray");t.style.left=Math.max(0,Math.min(innerWidth-t.offsetWidth,e.clientX-td.ox))+"px";t.style.top=Math.max(0,Math.min(innerHeight-60,e.clientY-td.oy))+"px";t.style.right="auto";t.style.bottom="auto"};
+$("trh").onpointerup=()=>{td=null};
 function draw(){document.querySelectorAll(".lay").forEach(l=>{const t=l.id.slice(4);l.innerHTML=S.stk.map((s,i)=>s.tab!==t?"":s.k==="p"?`<div class="it pi" style="left:${s.x}%;top:${s.y}px;background:${s.c}"><div class="ph" data-i="${i}">📌<button class="px" data-i="${i}">✕</button></div><textarea data-i="${i}" rows="4" placeholder="메모 ✏️">${esc(s.e)}</textarea></div>`:`<div class="it st${s.k==="t"?" tx":""}" data-i="${i}" style="left:${s.x}%;top:${s.y}px">${esc(s.e)}</div>`).join("")})}
 document.addEventListener("pointerdown",e=>{const px=e.target.closest(".px");if(px){S.stk.splice(+px.dataset.i,1);save();draw();return}
  const h=e.target.closest(".st,.ph");if(!h)return;const i=+h.dataset.i;
